@@ -1,5 +1,6 @@
 # Iridia security list: grype-db settings.
 # Only sources whose licenses were checked and cleared (2026-12-13) are included.
+# Ubuntu left out by the owner (2026-12-14): its data could not be rebuilt within GitHub's time limit.
 # Any new source must be license-checked and approved by the owner before it is added here.
 log:
   level: "info"
@@ -14,7 +15,6 @@ provider:
     - nvd
     - rhel
     - sles
-    - ubuntu
   vunnel:
     executor: local
     generate-configs: true

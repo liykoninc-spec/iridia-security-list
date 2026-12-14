@@ -55,7 +55,7 @@ jobs:
           {
             echo "Last build: $(date -u '+%Y-%m-%d %H:%M UTC')"
             echo "Pull and build time: ${MINUTES} minutes"
-            echo "Sources: alma alpine bitnami github mariner nvd rhel sles ubuntu"
+            echo "Sources: alma alpine bitnami github mariner nvd rhel sles"
           } > last-build.txt
           cat last-build.txt
 
