@@ -1,0 +1,75 @@
+name: Daily security list build
+
+on:
+  schedule:
+    - cron: "17 9 * * *"   # every day, 09:17 UTC
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install tools
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q zstd
+          pip install --quiet vunnel
+          curl -sSfL https://raw.githubusercontent.com/anchore/grype-db/main/install.sh | sh -s -- -b "$HOME/bin"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+
+      - name: Record start time
+        run: echo "START=$(date -u +%s)" >> "$GITHUB_ENV"
+
+      - name: Pull data from the cleared sources
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # The GitHub advisories source reads GITHUB_TOKEN (the job's own token).
+          grype-db pull -g
+
+      - name: Build and package
+        run: |
+          grype-db build -g
+          grype-db package
+          ls -la build
+
+      - name: Write build record
+        run: |
+          END=$(date -u +%s)
+          MINUTES=$(( (END - START) / 60 ))
+          {
+            echo "Last build: $(date -u '+%Y-%m-%d %H:%M UTC')"
+            echo "Pull and build time: ${MINUTES} minutes"
+            echo "Sources: alma alpine bitnami github mariner nvd rhel sles ubuntu"
+          } > last-build.txt
+          cat last-build.txt
+
+      - name: Publish to the 'latest' release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view latest >/dev/null 2>&1 || gh release create latest --title "Latest security list" --notes "Built daily from cleared sources only. See ATTRIBUTION.md."
+          gh release upload latest build/*.tar.zst build/latest.json ATTRIBUTION.md last-build.txt --clobber
+
+      - name: Save build record (keeps the daily schedule active)
+        run: |
+          git config user.name "iridia-security-list-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add last-build.txt
+          git commit -m "Daily build record" || echo "nothing to commit"
+          git push

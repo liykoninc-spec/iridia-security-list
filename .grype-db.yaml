@@ -1,0 +1,25 @@
+# Iridia security list: grype-db settings.
+# Only sources whose licenses were checked and cleared (2026-12-13) are included.
+# Any new source must be license-checked and approved by the owner before it is added here.
+log:
+  level: "info"
+provider:
+  root: ./data
+  include-filter:
+    - alma
+    - alpine
+    - bitnami
+    - github
+    - mariner
+    - nvd
+    - rhel
+    - sles
+    - ubuntu
+  vunnel:
+    executor: local
+    generate-configs: true
+    env: {}
+build:
+  dir: ./build
+package:
+  publish-base-url: "https://github.com/liykoninc-spec/iridia-security-list/releases/download/latest"
