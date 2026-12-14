@@ -46,7 +46,22 @@ jobs:
         run: |
           grype-db build -g
           grype-db package
-          ls -la build
+          # GitHub release file names can't contain ':' (it turns them into '.'),
+          # so rename the archive and point latest.json at the new name.
+          cd build
+          for f in *.tar.zst; do
+            n="${f//:/.}"
+            [ "$f" = "$n" ] || mv "$f" "$n"
+          done
+          python3 - <<'PY'
+          import json, glob
+          j = json.load(open("latest.json"))
+          j["path"] = j["path"].replace(":", ".")
+          assert glob.glob(j["path"]), "archive named in latest.json is missing"
+          json.dump(j, open("latest.json", "w"), indent=1)
+          PY
+          cat latest.json
+          ls -la
 
       - name: Write build record
         run: |
@@ -64,6 +79,10 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release view latest >/dev/null 2>&1 || gh release create latest --title "Latest security list" --notes "Built daily from cleared sources only. See ATTRIBUTION.md."
+          # Keep only the newest list: remove yesterday's archive from the release.
+          for old in $(gh release view latest --json assets --jq '.assets[].name' | grep '\.tar\.zst$'); do
+            gh release delete-asset latest "$old" --yes
+          done
           gh release upload latest build/*.tar.zst build/latest.json ATTRIBUTION.md last-build.txt --clobber
 
       - name: Save build record (keeps the daily schedule active)
