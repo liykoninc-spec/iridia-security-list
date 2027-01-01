@@ -1,3 +1,3 @@
-Last build: 2026-12-31 11:20 UTC
-Pull and build time: 80 minutes
+Last build: 2027-01-01 11:06 UTC
+Pull and build time: 66 minutes
 Sources: alma alpine bitnami github mariner nvd rhel sles
